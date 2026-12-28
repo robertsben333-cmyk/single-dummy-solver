@@ -99,7 +99,7 @@ jobs:
         run: test "${{ steps.test.outcome }}" = success
   apk:
     needs: runtime
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults: {run: {shell: bash}}
