@@ -162,7 +162,7 @@ jobs:
         run: bash "$RUNNER_TEMP/step.sh" emulator
       - name: Draft
         if: env.DRAFT == 'true' && needs.runtime.result == 'success'
-        env: {GH_TOKEN: '${{ github.token }}'}
+        env: {GH_TOKEN: '${{ github.token }}', KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
         run: bash "$RUNNER_TEMP/step.sh" keep
       - name: Lock the log
         if: always()
