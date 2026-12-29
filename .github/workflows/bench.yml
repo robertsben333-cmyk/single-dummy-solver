@@ -4,9 +4,13 @@ on: {push: {branches: [claude/project-thread-fjhu2v], paths: ['bench/**']}}
 permissions: {contents: read}
 jobs:
   bench:
-    strategy: {fail-fast: false, matrix: {include: [{os: ubuntu-24.04-arm, arch: aarch64}, {os: ubuntu-latest, arch: x86_64}]}}
+    strategy: {fail-fast: false, matrix: {include: [{os: ubuntu-24.04-arm, arch: aarch64, abi: arm64-v8a}, {os: ubuntu-latest, arch: x86_64, abi: x86_64}]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash /b/two.sh
+      - uses: actions/cache/restore@v4
+        with: {path: usr.tar.zst, key: "termux-${{ matrix.abi }}-${{ hashFiles('bench/base.sh') }}", fail-on-cache-miss: true}
+      - run: |
+          lscpu | head -25; mkdir usr; zstd -dc usr.tar.zst | sudo tar xpf - -C usr
+          docker run --rm --privileged -v "$PWD/usr:/data/data/com.termux/files/usr" -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash /b/four.sh
