@@ -1,0 +1,12 @@
+# Measures PyTorch from Termux with random numbers. Starts only when one of the makers changes bench/ on the branch below.
+name: Bench
+on: {push: {branches: [claude/project-thread-fjhu2v], paths: ['bench/**']}}
+permissions: {contents: read}
+jobs:
+  bench:
+    strategy: {fail-fast: false, matrix: {include: [{os: ubuntu-24.04-arm, arch: aarch64}, {os: ubuntu-latest, arch: x86_64}]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash -c '(apt update && apt install -y python python-torch) > /tmp/i 2>&1 || (apt install -y tur-repo x11-repo; apt update; apt install -y python python-torch) 2>&1 | tail -5; export OMP_NUM_THREADS=4 KMP_BLOCKTIME=5; python /b/bench.py'
