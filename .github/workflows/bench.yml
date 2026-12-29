@@ -6,7 +6,7 @@ jobs:
   bench:
     strategy: {fail-fast: false, matrix: {include: [{os: ubuntu-24.04-arm, arch: aarch64}, {os: ubuntu-latest, arch: x86_64}]}}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash -c '(apt update && apt install -y python python-torch vulkan-loader-generic) 2>&1 | tail -3; export OMP_NUM_THREADS=4 KMP_BLOCKTIME=5; python /b/bench.py'
+      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash /b/two.sh
