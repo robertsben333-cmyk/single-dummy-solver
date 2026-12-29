@@ -32,3 +32,4 @@ torch.backends.mha.set_fastpath_enabled(False); print(diff(T('without the fast p
 for dt in (torch.float16, torch.bfloat16): M = enc(dt); y = x.to(dt); print(dt, diff(T(f'{dt}, 1024 at once', lambda: M(y), 1)))
 for n in (1, 2, 4):
     torch.set_num_threads(n); T(f'as now with {n} threads', lambda: E(x), 1); T(f'mm with {n} threads', lambda: A @ B, 3)
+# 2

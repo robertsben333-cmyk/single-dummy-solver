@@ -9,4 +9,4 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash -c '(apt update && apt install -y python python-torch) > /tmp/i 2>&1 || (apt install -y tur-repo x11-repo; apt update; apt install -y python python-torch) 2>&1 | tail -5; export OMP_NUM_THREADS=4 KMP_BLOCKTIME=5; python /b/bench.py'
+      - run: lscpu | head -25; docker run --rm --privileged -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash -c '(apt update && apt install -y python python-torch vulkan-loader-generic) 2>&1 | tail -3; export OMP_NUM_THREADS=4 KMP_BLOCKTIME=5; python /b/bench.py'
