@@ -1,1 +1,1 @@
-nproc; python /b/five.py
+python /b/six.py
