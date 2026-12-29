@@ -158,7 +158,7 @@ jobs:
         env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
         run: bash "$RUNNER_TEMP/step.sh" apk
       - name: Emulator
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: bash "$RUNNER_TEMP/step.sh" emulator
       - name: Keep it, or publish it for the testers
         if: env.DRAFT != 'false' && needs.runtime.result == 'success'
