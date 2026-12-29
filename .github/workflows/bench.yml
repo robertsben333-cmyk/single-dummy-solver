@@ -12,5 +12,5 @@ jobs:
       - uses: actions/cache/restore@v4
         with: {path: usr.tar.zst, key: "termux-${{ matrix.abi }}-${{ hashFiles('bench/base.sh') }}", fail-on-cache-miss: true}
       - run: |
-          lscpu | head -25; mkdir usr; zstd -dc usr.tar.zst | sudo tar xpf - -C usr
+          lscpu | head -25; mkdir usr; zstd -dc usr.tar.zst | sudo tar xpf - -C usr; sudo chown -R 1000:1000 usr
           docker run --rm --privileged -v "$PWD/usr:/data/data/com.termux/files/usr" -v "$PWD/bench:/b" termux/termux-docker:${{ matrix.arch }} bash /b/four.sh
