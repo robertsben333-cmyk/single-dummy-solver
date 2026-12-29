@@ -1,0 +1,143 @@
+# Builds Single Dummy Pro for Windows and keeps it here: DRAFT=true as a draft, DRAFT=test published at once for the people who switched test versions on. Starts only when one of the makers changes build.env
+# on a branch below, or by hand (Actions > Build Single Dummy Pro > Run workflow, once this file is on main).
+# One machine makes the program (`make`); then three machines divide the questions of the test, one tries the update and makes the setup. Nothing is kept unless all of them succeed.
+# The source is not public: it is fetched with a key that may only read. What the steps print goes to a file, never to this log, and that file is
+# shown here encrypted, readable for the makers only. No caches, no pull request trigger; what goes from one machine to the next is locked and gone after a day.
+name: Build Single Dummy Pro
+on:
+  push:
+    branches: [claude/project-thread-fc5w4o, claude/project-thread-zf4k23]
+    paths: [build.env]
+  workflow_dispatch:
+    inputs:
+      commit: {description: 'Commit of the source (40 characters)', required: true}
+      version: {description: 'Version, for example 0.2.43', required: true}
+      draft: {description: 'When every test passes: true = keep a draft, test = publish for the testers, false = nothing', type: choice, options: ['true', test, 'false'], default: 'true'}
+permissions: {contents: write}          # for the draft release
+concurrency: {group: 'single-dummy-pro-${{ github.ref_name }}'}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
+jobs:
+  make:
+    outputs: {times: '${{ steps.times.outputs.times }}'}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - &what
+        name: What to build
+        env: {IN_VERSIE: '${{ inputs.version }}', IN_COMMIT: '${{ inputs.commit }}', IN_DRAFT: '${{ inputs.draft }}', GH_TOKEN: '${{ github.token }}'}
+        run: |          # by hand: the three fields; after a push: build.env of that commit (VERSIE=, COMMIT=, DRAFT=)
+          if [ -n "$IN_COMMIT" ]; then T="$(printf 'VERSIE=%s\nCOMMIT=%s\nDRAFT=%s' "$IN_VERSIE" "$IN_COMMIT" "$IN_DRAFT")"; else T="$(gh api "repos/$GITHUB_REPOSITORY/contents/build.env?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' | tr -d '\r')"; fi
+          [[ "$T" =~ ^VERSIE=[0-9]+(\.[0-9]+){2,3}$'\n'COMMIT=[0-9a-f]{40}$'\n'DRAFT=(true|false|test)$ ]] || { echo "::error::version, commit or draft is not written well"; exit 1; }
+          echo "$T" | tee -a "$GITHUB_ENV"
+      - &source
+        name: Source
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: |
+          a=(); [ -z "$SOURCE_TOKEN" ] || a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 -w0)")
+          { git config --global core.autocrlf false && git config --global core.protectNTFS false && git init -q . && git sparse-checkout set combi systems claim && git "${a[@]}" fetch -q --depth 1 --filter=blob:none "https://github.com/$SOURCE" "$COMMIT" && git "${a[@]}" -c advice.detachedHead=false checkout -q FETCH_HEAD; } > "$RUNNER_TEMP/source.txt" 2>&1 || { echo "::error::the source could not be fetched (secret SOURCE_TOKEN missing or expired?)"; exit 1; }
+          bash combi/build/openbaar/tools.sh combi/build/bouw.sh
+      - id: times
+        run: . combi/build/versie.env; echo "times=${TIMES:-0}" >> "$GITHUB_OUTPUT"
+      - &python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1      # v6
+        with: {python-version: '3.14.11'}
+      - name: Fetch
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}', KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" fetch
+      - name: Prepare
+        run: bash "$RUNNER_TEMP/step.sh" prepare
+      - name: Seal
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" seal
+      - name: Build
+        run: bash "$RUNNER_TEMP/step.sh" build
+      - name: Readable
+        run: bash "$RUNNER_TEMP/step.sh" readable
+      - name: Lock the files
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" lock
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dist', path: dist.locked, retention-days: 1, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'rest', path: rest.locked, retention-days: 1, compression-level: 0}
+      - &locklog
+        name: Lock the log
+        if: always()
+        run: bash "$RUNNER_TEMP/lock.sh"          # what follows is the encrypted log; without our key it is noise
+  test:
+    needs: make
+    strategy: {fail-fast: false, matrix: {part: [A, B, C]}}          # which question is where: `step` in combi/py/app_main.py
+    env: {PART: '${{ matrix.part }}'}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - *what
+      - *source
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dist', merge-multiple: true}
+      - &unlock
+        name: Unlock
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" unlock
+      - name: Test
+        timeout-minutes: 45
+        run: bash "$RUNNER_TEMP/step.sh" test
+      - *locklog
+  times:
+    needs: make
+    if: needs.make.outputs.times == '1'          # TIMES in versie.env: only measured, nothing waits for it
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - *what
+      - *source
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dist', merge-multiple: true}
+      - *unlock
+      - name: Times
+        run: bash "$RUNNER_TEMP/step.sh" times
+      - *locklog
+  update:
+    needs: make
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - *what
+      - *source
+      - *python
+      - uses: actions/download-artifact@v4
+        with: {pattern: '{dist,rest}', merge-multiple: true}
+      - *unlock
+      - name: Update
+        timeout-minutes: 30
+        run: bash "$RUNNER_TEMP/step.sh" update
+      - name: Setup
+        run: bash "$RUNNER_TEMP/step.sh" setup
+      - name: Lock the files
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" locksetup
+      - uses: actions/upload-artifact@v4
+        with: {name: 'setup', path: setup.locked, retention-days: 1, compression-level: 0}
+      - *locklog
+  keep:
+    needs: [make, test, update]
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.update.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: {run: {shell: bash}}
+    steps:
+      - *what
+      - *source
+      - *python
+      - uses: actions/download-artifact@v4
+        with: {pattern: '{rest,setup}', merge-multiple: true}
+      - *unlock
+      - name: Keep it, or publish it for the testers
+        if: env.DRAFT != 'false'
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}', GH_TOKEN: '${{ github.token }}'}
+        run: bash "$RUNNER_TEMP/step.sh" keep
+      - *locklog
