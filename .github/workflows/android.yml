@@ -7,7 +7,7 @@ on:
     branches: [claude/project-thread-fjhu2v]
     paths: [android.env]
 permissions: {contents: write}          # for the draft release
-concurrency: {group: "single-dummy-pro-android${{ contains(github.event.head_commit.message, 'only times') && '-times' || '' }}"}
+concurrency: {group: "single-dummy-pro-android${{ contains(github.event.head_commit.message, 'only times') && '-times' || contains(github.event.head_commit.message, 'Trial') && '-trial' || '' }}"}
 env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
 jobs:
   runtime:
