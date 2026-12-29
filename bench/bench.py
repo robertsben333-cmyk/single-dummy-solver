@@ -1,6 +1,6 @@
 # how fast is a small transformer with PyTorch from Termux, and which way of calling it is fastest? Random numbers only.
 import torch, time, torch.nn as nn, torch.nn.functional as F, os, math
-print(torch.__version__, 'threads', torch.get_num_threads(), 'cpus', os.cpu_count()); print(torch.__config__.show()); print(torch.__config__.parallel_info()[:900]); print('mkldnn', torch.backends.mkldnn.is_available(), torch.backends.cpu.get_capability())
+print(torch.__version__, 'threads', torch.get_num_threads(), 'cpus', os.cpu_count()); print(torch.__config__.show()); print(torch.__config__.parallel_info()[:900]); print('mkldnn', torch.backends.mkldnn.is_available())
 torch.manual_seed(1); d = 512
 def enc(dt=torch.float32): torch.manual_seed(1); return nn.TransformerEncoder(nn.TransformerEncoderLayer(d, 8, 4 * d, .1, batch_first=True, norm_first=True), 8, enable_nested_tensor=False).eval().to(dt)
 E = enc(); x = torch.randn(1024, 5, d)
