@@ -14,7 +14,7 @@ on:
       version: {description: 'Version, for example 0.2.43', required: true}
       draft: {description: 'When every test passes: true = keep a draft, test = publish for the testers, false = nothing', type: choice, options: ['true', test, 'false'], default: 'true'}
 permissions: {contents: write}          # for the draft release
-concurrency: {group: 'single-dummy-pro-${{ github.ref_name }}'}
+concurrency: {group: 'single-dummy-pro-${{ github.ref_name }}-${{ github.event.head_commit.message }}'}          # per version: two versions may build side by side
 env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
 jobs:
   make:
