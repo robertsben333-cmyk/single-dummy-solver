@@ -1,0 +1,44 @@
+# Puts the online store of Single Dummy Pro on Cloudflare. Starts only when one of the makers changes store.env on the branch below. No pull request trigger.
+# The source is not public: it is fetched with a key that may only read, and what the steps print is shown here encrypted (see build.yml).
+name: Store
+on:
+  push:
+    branches: [claude/project-thread-9xs3zn]
+    paths: [store.env]
+permissions: {contents: read}
+concurrency: {group: store}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data}
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: What to put online
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          T="$(gh api "repos/$GITHUB_REPOSITORY/contents/store.env?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' | tr -d '\r')"
+          [[ "$T" =~ ^COMMIT=[0-9a-f]{40}$'\n'QUIZ=(yes|no)$ ]] || { echo "::error::commit or quiz is not written well"; exit 1; }
+          echo "$T" | tee -a "$GITHUB_ENV"
+      - name: Source
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: |
+          a=(); [ -z "$SOURCE_TOKEN" ] || a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 -w0)")
+          { git init -q . && git sparse-checkout set combi/store combi/build && git "${a[@]}" fetch -q --depth 1 --filter=blob:none "https://github.com/$SOURCE" "$COMMIT" && git "${a[@]}" -c advice.detachedHead=false checkout -q FETCH_HEAD; } > "$RUNNER_TEMP/source.txt" 2>&1 || { echo "::error::the source could not be fetched (secret SOURCE_TOKEN missing or expired?)"; exit 1; }
+          bash combi/build/openbaar/tools.sh combi/build/store.sh
+      - name: Install
+        run: bash "$RUNNER_TEMP/step.sh" install
+      - name: Database
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" database
+      - name: Quiz
+        if: env.QUIZ == 'yes'
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" quiz
+      - name: Deploy
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" deploy
+      - name: Check
+        run: bash "$RUNNER_TEMP/step.sh" check
+      - name: Lock the log
+        if: always()
+        run: bash "$RUNNER_TEMP/lock.sh"
