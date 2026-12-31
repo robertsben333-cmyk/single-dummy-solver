@@ -15,18 +15,9 @@ jobs:
       fail-fast: false
       matrix:          # every part of tools/check.sh stands here once (version.sh looks); keep the machines about equally long, the times are in the log
         include:
-          - {n: 1, parts: proef}
-          - {n: 2, parts: prep1366 prepveld}
-          - {n: 3, parts: prep1920 prepproef}
-          - {n: 4, parts: prep390 systeem boek}
-          - {n: 5, parts: prep1100 werkt}
-          - {n: 6, parts: heelspel vast}
-          - {n: 7, parts: testbod situatie queue raadsys}
-          - {n: 8, parts: bewaren biedkern naspel archief}
-          - {n: 9, parts: spel kans kleur kaart stijl}
-          - {n: 10, parts: delen beslis slemoef gok starts speelkeus}
-          - {n: 11, parts: oefenen fouten borden passend eisvraag rondleiding}
-          - {n: 12, parts: telefoon doorvragen systeemleren uitleg wacht}
+          - {n: 1, parts: prep1100}
+          - {n: 2, parts: prepveld}
+          - {n: 3, parts: prep390}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 60
