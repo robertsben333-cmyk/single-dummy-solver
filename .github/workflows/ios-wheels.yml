@@ -4,14 +4,14 @@ on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/
 permissions: {contents: read}
 jobs:
   build:
-    strategy: {fail-fast: false, matrix: {pack: [pandas==3.0.3, pydantic_core==2.46.4, lightgbm==4.7.0]}}
+    strategy: {fail-fast: false, matrix: {pack: [pandas==3.0.6]}}
     runs-on: macos-26
     timeout-minutes: 60
-    env: {IPHONEOS_DEPLOYMENT_TARGET: '17.0', PACK: '${{ matrix.pack }}'}
+    env: {PACK: '${{ matrix.pack }}'}
     steps:
       - run: |
           set -eux; mkdir -p src out; python3.14 -m venv v; v/bin/pip -q install cibuildwheel==4.*
-          v/bin/pip download -q --no-deps --no-binary :all: --no-build-isolation -d src "$PACK" || v/bin/pip download --no-deps --no-binary :all: -d src "$PACK"
+          python3 -c 'import json,os,sys,urllib.request as U; n,v=os.environ["PACK"].split("=="); u=[x for x in json.load(U.urlopen(f"https://pypi.org/pypi/{n}/{v}/json"))["urls"] if x["packagetype"]=="sdist"][0]; import hashlib; d=U.urlopen(u["url"]).read(); assert hashlib.sha256(d).hexdigest()==u["digests"]["sha256"]; open("src/s.tar.gz","wb").write(d)'
           tar xf src/*.tar.gz -C src; D="$(ls -d src/*/)"
           case "$PACK" in
           lightgbm*)
@@ -21,7 +21,7 @@ jobs:
             cp -r "$D/lightgbm" out/;;
           *)
             rustup target add aarch64-apple-ios aarch64-apple-ios-sim || true
-            export CIBW_PLATFORM=ios CIBW_ARCHS="arm64_iphoneos arm64_iphonesimulator" CIBW_BUILD="cp314-*" CIBW_TEST_SKIP="*" CIBW_ENVIRONMENT_PASS_IOS="IPHONEOS_DEPLOYMENT_TARGET" CIBW_XBUILD_TOOLS_IOS="cargo rustc rustup ninja" CIBW_CONFIG_FILE=/dev/null CIBW_BUILD_VERBOSITY=1
+            export CIBW_PLATFORM=ios CIBW_ARCHS="arm64_iphoneos arm64_iphonesimulator" CIBW_BUILD="cp314-*" CIBW_TEST_SKIP="*" CIBW_ENVIRONMENT_IOS="IPHONEOS_DEPLOYMENT_TARGET=17.0" CIBW_XBUILD_TOOLS_IOS="cargo rustc rustup ninja" CIBW_CONFIG_FILE=/dev/null CIBW_BUILD_VERBOSITY=1
             printf '[tool.cibuildwheel]\n' > /tmp/cibw.toml; export CIBW_CONFIG_FILE=/tmp/cibw.toml
             v/bin/cibuildwheel --output-dir out "$D";;
           esac
