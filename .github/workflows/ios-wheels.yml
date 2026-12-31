@@ -1,0 +1,31 @@
+# Open Python packages that have no ready-made iPhone version, built from their own source. Nothing of the app is in here.
+name: iOS packages
+on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/ios-wheels.yml]}}
+permissions: {contents: read}
+jobs:
+  build:
+    strategy: {fail-fast: false, matrix: {pack: [pandas==3.0.3, pydantic_core==2.46.4, lightgbm==4.7.0]}}
+    runs-on: macos-26
+    timeout-minutes: 60
+    env: {IPHONEOS_DEPLOYMENT_TARGET: '17.0', PACK: '${{ matrix.pack }}'}
+    steps:
+      - run: |
+          set -eux; mkdir -p src out; python3.14 -m venv v; v/bin/pip -q install cibuildwheel==4.*
+          v/bin/pip download -q --no-deps --no-binary :all: --no-build-isolation -d src "$PACK" || v/bin/pip download --no-deps --no-binary :all: -d src "$PACK"
+          tar xf src/*.tar.gz -C src; D="$(ls -d src/*/)"
+          case "$PACK" in
+          lightgbm*)
+            for sdk in iphoneos iphonesimulator; do
+              cmake -S "$D" -B b-$sdk -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$sdk -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -DUSE_OPENMP=OFF -DBUILD_CLI=OFF -D__BUILD_FOR_PYTHON=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_MACOSX_BUNDLE=OFF
+              cmake --build b-$sdk -j4 --target _lightgbm; mkdir -p out/$sdk; find b-$sdk "$D" -name 'lib_lightgbm.dylib' -exec cp {} out/$sdk/ \; ; done
+            cp -r "$D/lightgbm" out/;;
+          *)
+            rustup target add aarch64-apple-ios aarch64-apple-ios-sim || true
+            export CIBW_PLATFORM=ios CIBW_ARCHS="arm64_iphoneos arm64_iphonesimulator" CIBW_BUILD="cp314-*" CIBW_TEST_SKIP="*" CIBW_ENVIRONMENT_PASS_IOS="IPHONEOS_DEPLOYMENT_TARGET" CIBW_XBUILD_TOOLS_IOS="cargo rustc rustup ninja" CIBW_CONFIG_FILE=/dev/null CIBW_BUILD_VERBOSITY=1
+            printf '[tool.cibuildwheel]\n' > /tmp/cibw.toml; export CIBW_CONFIG_FILE=/tmp/cibw.toml
+            v/bin/cibuildwheel --output-dir out "$D";;
+          esac
+          find out -maxdepth 2 | head; du -sh out
+      - run: echo "NAME=$(echo "$PACK" | tr = -)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ios-${{ env.NAME }}', path: out, retention-days: 30}
