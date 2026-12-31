@@ -13,7 +13,7 @@ jobs:
       - name: Unpack
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          gh release download android-v0.3.32 -R "$GITHUB_REPOSITORY" -p '*.apk' -O a.apk
+          gh release download android-test-v0.3.32 -R "$GITHUB_REPOSITORY" -p '*.apk' -O a.apk
           mkdir rt; unzip -q -j a.apk assets/runtime.bin -d .; (cd rt; unzip -q ../runtime.bin; unzip -q -j ../a.apk lib/arm64-v8a/libsdp.so; chmod +x libsdp.so; ln -sf ../libsdp.so bidnets/bidnets.exe; mkdir -p data tmp); chmod -R a+rwX rt
       - name: Ask the store
         run: |
