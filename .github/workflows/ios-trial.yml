@@ -1,0 +1,65 @@
+# Trial of the app in the iPhone simulator, and its size for a real iPhone. Nothing is published and no app is kept. As in android.yml: the source is fetched with a key that may only read,
+# what the steps print goes to a file that is shown here encrypted, and the files between the jobs are locked.
+name: iOS trial
+on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/ios-trial.yml]}}
+permissions: {contents: read, actions: read}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data, APP: b8dce5109df8a69826d40503636616572a07740e, IOS: 370b3a139700eef2360824c486c2ca49a903cdc9, PYTHONUTF8: '1'}
+defaults: {run: {shell: bash}}
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - &source
+        name: Source
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: |
+          H="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 | tr -d '\n')"
+          { git init -q . && git sparse-checkout set combi systems claim && git -c "$H" fetch -q --depth 1 --filter=blob:none "https://github.com/$SOURCE" "$APP" && git -c "$H" -c advice.detachedHead=false checkout -q FETCH_HEAD &&
+            git -c "$H" fetch -q --depth 1 --filter=blob:none "https://github.com/$SOURCE" "$IOS" && git -c "$H" checkout -q FETCH_HEAD -- combi/ios; } > "$RUNNER_TEMP/source.txt" 2>&1 || { echo "::error::the source could not be fetched"; exit 1; }
+          bash combi/build/openbaar/tools.sh combi/ios/build/ios.sh; sed -i.old 's/base64 -w 4000 log.cms/openssl base64 -A -in log.cms | fold -w 4000; echo/' "$RUNNER_TEMP/lock.sh"
+      - name: Fetch
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" fetch
+      - run: bash "$RUNNER_TEMP/step.sh" gather
+      - name: Lock
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" lock
+      - uses: actions/upload-artifact@v4
+        with: {name: ios-locked, path: root.locked, retention-days: 1, compression-level: 0}
+      - &locklog
+        name: Lock the log
+        if: always()
+        run: bash "$RUNNER_TEMP/lock.sh"
+  app:
+    needs: gather
+    strategy: {fail-fast: false, matrix: {sdk: [iphonesimulator, iphoneos]}}
+    runs-on: macos-26
+    timeout-minutes: 90
+    env: {SDK: '${{ matrix.sdk }}'}
+    steps:
+      - *source
+      - uses: actions/download-artifact@v4
+        with: {name: ios-locked}
+      - name: Unlock
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" unlock
+      - name: Parts of others
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: bash "$RUNNER_TEMP/step.sh" parts
+      - run: bash "$RUNNER_TEMP/step.sh" native
+      - run: bash "$RUNNER_TEMP/step.sh" app
+      - run: bash "$RUNNER_TEMP/step.sh" size
+      - name: First look, part by part
+        id: probe
+        if: matrix.sdk == 'iphonesimulator'
+        run: bash "$RUNNER_TEMP/step.sh" probe
+      - name: Screens
+        if: matrix.sdk == 'iphonesimulator' && steps.probe.outcome == 'success'
+        timeout-minutes: 15
+        run: bash "$RUNNER_TEMP/step.sh" screens
+      - name: Questions
+        if: matrix.sdk == 'iphonesimulator' && !cancelled() && steps.probe.outcome == 'success'
+        timeout-minutes: 30
+        run: bash "$RUNNER_TEMP/step.sh" test
+      - *locklog
