@@ -1,0 +1,55 @@
+# Checks the source of Single Dummy Pro by using it: the program runs on ten machines at once, and each clicks through its own parts. Starts only when one of the makers changes check.env on a branch below.
+# build.yml and android.yml, started by the same push, publish nothing before this is fine (wacht.sh). The source is not public: it is fetched with a key that may only read. What the steps print
+# goes to a file, never to this log, and that file is shown here encrypted, readable for the makers only. Nothing is kept: no caches, no files.
+name: Check Single Dummy Pro
+on:
+  push:
+    branches: [claude/project-thread-03k4r9]
+    paths: [check.env]
+permissions: {contents: read}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
+jobs:
+  check:
+    name: check ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix:          # every part of tools/check.sh stands here once (version.sh looks); keep the machines about equally long, the times are in the log
+        include:
+          - {n: 1, parts: proef}
+          - {n: 2, parts: passend}
+          - {n: 3, parts: vast heelspel}
+          - {n: 4, parts: telefoon doorvragen}
+          - {n: 5, parts: oefenen fouten borden}
+          - {n: 6, parts: voorbereiden prepveld prepproef werkt}
+          - {n: 7, parts: delen beslis slemoef gok starts}
+          - {n: 8, parts: spel kleur kans kaart stijl rondleiding}
+          - {n: 9, parts: eisvraag systeem boek systeemleren situatie testbod queue raadsys}
+          - {n: 10, parts: uitleg bewaren speelkeus biedkern naspel archief wacht}
+    env: {PARTS: '${{ matrix.parts }}'}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: bash}}
+    steps:
+      - name: What to check
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          T="$(gh api "repos/$GITHUB_REPOSITORY/contents/check.env?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' | tr -d '\r')"
+          [[ "$T" =~ ^COMMIT=[0-9a-f]{40}$ ]] || { echo "::error::the commit is not written well"; exit 1; }
+          echo "$T" | tee -a "$GITHUB_ENV"
+      - name: Source
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: |
+          a=(); [ -z "$SOURCE_TOKEN" ] || a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 -w0)")
+          { git init -q . && git sparse-checkout set combi systems claim && git "${a[@]}" fetch -q --depth 1 --filter=blob:none "https://github.com/$SOURCE" "$COMMIT" && git "${a[@]}" -c advice.detachedHead=false checkout -q FETCH_HEAD; } > "$RUNNER_TEMP/source.txt" 2>&1 || { echo "::error::the source could not be fetched (secret SOURCE_TOKEN missing or expired?)"; exit 1; }
+          bash combi/build/openbaar/tools.sh combi/tools/farm.sh
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1      # v6
+        with: {python-version: '3.13'}
+      - name: Prepare
+        env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" prepare
+      - name: Check
+        timeout-minutes: 45
+        run: bash "$RUNNER_TEMP/step.sh" check
+      - name: Lock the log
+        if: always()
+        run: bash "$RUNNER_TEMP/lock.sh"          # what follows is the encrypted log; without our key it is noise
