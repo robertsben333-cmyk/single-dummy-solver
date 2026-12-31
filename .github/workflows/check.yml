@@ -4,7 +4,7 @@
 name: Check Single Dummy Pro
 on:
   push:
-    branches: [claude/project-thread-03k4r9]
+    branches: [claude/project-thread-fgbhuu, claude/project-thread-03k4r9]
     paths: [check.env]
 permissions: {contents: read}
 env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
@@ -20,11 +20,11 @@ jobs:
           - {n: 3, parts: heelspel vast}
           - {n: 4, parts: testbod situatie queue raadsys}
           - {n: 5, parts: bewaren biedkern naspel archief}
-          - {n: 6, parts: spel kans kleur}
+          - {n: 6, parts: spel kans kleur schift}
           - {n: 7, parts: prepveld prepproef werkt systeem boek}
-          - {n: 8, parts: delen beslis slemoef gok starts}
-          - {n: 9, parts: oefenen fouten borden passend eisvraag}
-          - {n: 10, parts: telefoon doorvragen systeemleren}
+          - {n: 8, parts: delen beslis slemoef gok starts leren}
+          - {n: 9, parts: oefenen fouten borden passend eisvraag kleuren}
+          - {n: 10, parts: telefoon doorvragen systeemleren beeld}
           - {n: 11, parts: kaart stijl rondleiding uitleg speelkeus wacht}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
