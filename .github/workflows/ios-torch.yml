@@ -1,0 +1,16 @@
+# PyTorch for iPhone from the source of PyTorch itself, with the build script and small patch of github.com/sergii-ziborov/torch-ios (read, and pinned by its commit). Nothing of the app is in here.
+name: iOS torch
+on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/ios-torch.yml]}}
+permissions: {contents: read}
+jobs:
+  build:
+    strategy: {fail-fast: false, matrix: {sdk: [iphonesimulator, iphoneos]}}
+    runs-on: macos-26
+    timeout-minutes: 340
+    steps:
+      - run: |
+          set -euo pipefail; git clone -q --branch v2.15.0-ios.4 https://github.com/sergii-ziborov/torch-ios t; git -C t rev-parse HEAD
+          (cd t && cat build.sh patches/*.patch tools/make_wheel.py | shasum -a 256 | grep -q "^12599629f18e63a53a6eb39b880de6979d45f6a3e54b1f33739802222004eb4e ") || { echo "::error::the scripts are not the ones that were read"; exit 1; }
+          df -h / | tail -1; cd t; JOBS=4 ./build.sh ${{ matrix.sdk }}; ls -l dist; shasum -a 256 dist/*
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ios-torch-${{ matrix.sdk }}', path: t/dist, retention-days: 90}
