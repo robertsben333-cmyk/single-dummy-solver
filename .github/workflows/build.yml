@@ -6,7 +6,7 @@
 name: Build Single Dummy Pro
 on:
   push:
-    branches: [claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fc5w4o, claude/project-thread-zf4k23]
+    branches: [claude/project-thread-9e1o7y, claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fc5w4o, claude/project-thread-zf4k23]
     paths: [build.env]
   workflow_dispatch:
     inputs:
