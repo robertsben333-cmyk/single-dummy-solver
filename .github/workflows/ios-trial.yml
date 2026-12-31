@@ -3,7 +3,7 @@
 name: iOS trial
 on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/ios-trial.yml]}}
 permissions: {contents: read, actions: read}
-env: {SOURCE: robertsben333-cmyk/bridge-robot-data, APP: b8dce5109df8a69826d40503636616572a07740e, IOS: 2e27872180a6504da958610f271ada06afd418c2, PYTHONUTF8: '1'}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data, APP: b8dce5109df8a69826d40503636616572a07740e, IOS: f934648c7845568bbb5edd5d1a6403e5e196093c, PYTHONUTF8: '1'}
 defaults: {run: {shell: bash}}
 jobs:
   gather:
