@@ -3,7 +3,7 @@
 name: Store
 on:
   push:
-    branches: [claude/project-thread-9xs3zn]
+    branches: [claude/project-thread-9xs3zn, claude/project-thread-vx5at6]
     paths: [store.env]
 permissions: {contents: read}
 concurrency: {group: store}
@@ -37,6 +37,9 @@ jobs:
       - name: Deploy
         env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}'}
         run: bash "$RUNNER_TEMP/step.sh" deploy
+      - name: Key that only the store has
+        env: {CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" secrets
       - name: Check
         run: bash "$RUNNER_TEMP/step.sh" check
       - name: Lock the log
