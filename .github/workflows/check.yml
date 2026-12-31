@@ -1,4 +1,4 @@
-# Checks the source of Single Dummy Pro by using it: the program runs on ten machines at once, and each clicks through its own parts. Starts only when one of the makers changes check.env on a branch below.
+# Checks the source of Single Dummy Pro by using it: the program runs on eleven machines at once, and each clicks through its own parts. Starts only when one of the makers changes check.env on a branch below.
 # build.yml and android.yml, started by the same push, publish nothing before this is fine (wacht.sh). The source is not public: it is fetched with a key that may only read. What the steps print
 # goes to a file, never to this log, and that file is shown here encrypted, readable for the makers only. Nothing is kept: no caches, no files.
 name: Check Single Dummy Pro
@@ -16,15 +16,16 @@ jobs:
       matrix:          # every part of tools/check.sh stands here once (version.sh looks); keep the machines about equally long, the times are in the log
         include:
           - {n: 1, parts: proef}
-          - {n: 2, parts: passend}
-          - {n: 3, parts: vast heelspel}
-          - {n: 4, parts: telefoon doorvragen}
-          - {n: 5, parts: oefenen fouten borden}
-          - {n: 6, parts: voorbereiden prepveld prepproef werkt}
-          - {n: 7, parts: delen beslis slemoef gok starts}
-          - {n: 8, parts: spel kleur kans kaart stijl rondleiding}
-          - {n: 9, parts: eisvraag systeem boek systeemleren situatie testbod queue raadsys}
-          - {n: 10, parts: uitleg bewaren speelkeus biedkern naspel archief wacht}
+          - {n: 2, parts: voorbereiden}
+          - {n: 3, parts: heelspel vast}
+          - {n: 4, parts: testbod situatie queue raadsys}
+          - {n: 5, parts: bewaren biedkern naspel archief}
+          - {n: 6, parts: spel kans kleur}
+          - {n: 7, parts: prepveld prepproef werkt systeem boek}
+          - {n: 8, parts: delen beslis slemoef gok starts}
+          - {n: 9, parts: oefenen fouten borden passend eisvraag}
+          - {n: 10, parts: telefoon doorvragen systeemleren}
+          - {n: 11, parts: kaart stijl rondleiding uitleg speelkeus wacht}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 60
