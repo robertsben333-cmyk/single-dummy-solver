@@ -18,6 +18,7 @@ jobs:
       - name: Ask the store
         run: |
           R=/data/local/rt
+          docker run --rm --privileged -v "$PWD/rt:$R" termux/termux-docker:aarch64 bash -c "(apt-get update -q; apt-get install -y -q vulkan-loader-generic) > /dev/null 2>&1; for l in libvulkan.so libandroid.so; do cp -nL \$PREFIX/lib/\$l $R/usr/lib/; done; ls $R/usr/lib/libvulkan.so"          # a phone has this in its system
           docker run -d --name sdp --privileged --network host -v "$PWD/rt:$R" termux/termux-docker:aarch64 env LD_PRELOAD= SDP_ANDROID=34 SDP_ROOT=$R SDP_EXE=$R/libsdp.so HOME=$R/data APPDATA=$R/data LOCALAPPDATA=$R/data TMPDIR=$R/tmp LANG=C.UTF-8 $R/libsdp.so --serve > /dev/null
           U=http://127.0.0.1:48531/api; for i in $(seq 60); do curl -s -m 5 $U/update/who | grep -q '"pid"' && break; sleep 2; done; echo "server after $((i * 2)) s"
           ask() { curl -s -m 60 -w ' (%{time_total} s)\n' -H 'Content-Type: application/json' -d "$1" $U/uitdaging | cut -c1-300; }
