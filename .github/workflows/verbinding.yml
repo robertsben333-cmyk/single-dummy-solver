@@ -9,7 +9,7 @@ jobs:
   connection:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {v: ['0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.31', '0.3.32']}}
+    strategy: {fail-fast: false, matrix: {v: ['0.3.33']}}
     steps:
       - name: Unpack
         env: {GH_TOKEN: '${{ github.token }}'}
@@ -24,7 +24,7 @@ jobs:
           U=http://127.0.0.1:48531/api; for i in $(seq 60); do curl -s -m 5 $U/update/who | grep -q '"pid"' && break; sleep 2; done; echo "server after $((i * 2)) s"
           ask() { curl -s -m 60 -w ' (%{time_total} s)\n' -H 'Content-Type: application/json' -d "$1" $U/uitdaging | cut -c1-300; }
           for i in 1 2 3; do ask '{"do":"state"}'; ask '{"do":"use","code":"XXXXXXXX"}'; done          # a code that does not exist: the store itself has to say so
-          if [ '${{ matrix.v }}' = 0.3.32 ]; then          # a phone with an IPv6 address that leads nowhere, while IPv4 works
+          if [ '${{ matrix.v }}' = 0.3.33 ]; then          # a phone with an IPv6 address that leads nowhere, while IPv4 works
             sudo ip link add d0 type dummy; sudo ip link set d0 up; sudo sysctl -qw net.ipv6.conf.d0.disable_ipv6=0; sudo ip -6 addr add 2001:db8::2/64 dev d0 nodad; sudo ip -6 route add default via 2001:db8::1 dev d0; sudo ip -6 neigh add 2001:db8::1 lladdr 02:00:00:00:00:01 dev d0
             getent ahostsv6 single-dummy-pro.singledummy.workers.dev | head -2; echo 'IPv6 gives no connection:'; ask '{"do":"use","code":"XXXXXXXX"}'
             python3 -c "import socket,time; s=socket.create_server(('::',9999),family=socket.AF_INET6); L=[]
