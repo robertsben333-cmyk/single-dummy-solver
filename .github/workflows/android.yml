@@ -5,7 +5,7 @@
 name: Build Android
 on:
   push:
-    branches: [claude/project-thread-fgbhuu, claude/project-thread-03k4r9, claude/project-thread-9e1o7y, claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fjhu2v, claude/project-thread-zf4k23]
+    branches: [claude/project-thread-7v2q77, claude/project-thread-fgbhuu, claude/project-thread-03k4r9, claude/project-thread-9e1o7y, claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fjhu2v, claude/project-thread-zf4k23]
     paths: [android.env]
 permissions: {contents: write, actions: read}          # for the draft release; and to see the checks of the same commit, and Python as an earlier branch made it
 concurrency: {group: "single-dummy-pro-android-${{ github.ref_name }}${{ contains(github.event.head_commit.message, 'only times') && '-times' || contains(github.event.head_commit.message, 'Trial') && '-trial' || '' }}"}
