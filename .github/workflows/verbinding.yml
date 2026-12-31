@@ -1,0 +1,25 @@
+# Does the published Android version reach the online store? Unpacks the public APK and starts it on Android's own C library, as the phone does. Nothing that is not public is used or printed.
+name: Connection
+on:
+  push:
+    branches: [claude/project-thread-9xs3zn]
+    paths: [.github/workflows/verbinding.yml]
+permissions: {contents: read}
+jobs:
+  connection:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Unpack
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download android-v0.3.32 -R "$GITHUB_REPOSITORY" -p '*.apk' -O a.apk
+          mkdir rt; unzip -q -j a.apk assets/runtime.bin -d .; (cd rt; unzip -q ../runtime.bin; unzip -q -j ../a.apk lib/arm64-v8a/libsdp.so; chmod +x libsdp.so; ln -sf ../libsdp.so bidnets/bidnets.exe; mkdir -p data tmp); chmod -R a+rwX rt
+      - name: Ask the store
+        run: |
+          R=/data/local/rt
+          docker run -d --name a --privileged --network host -v "$PWD/rt:$R" termux/termux-docker:aarch64 env LD_PRELOAD= SDP_ANDROID=34 SDP_ROOT=$R SDP_EXE=$R/libsdp.so HOME=$R/data APPDATA=$R/data LOCALAPPDATA=$R/data TMPDIR=$R/tmp LANG=C.UTF-8 $R/libsdp.so --serve > /dev/null
+          U=http://127.0.0.1:48531/api; for i in $(seq 90); do curl -s -m 5 $U/update/who | grep -q '"pid"' && break; sleep 2; done; echo "server after $((i * 2)) s"
+          ask() { curl -s -m 60 -w ' (%{time_total} s)\n' -H 'Content-Type: application/json' -d "$1" $U/uitdaging | cut -c1-300; }
+          for i in 1 2 3; do ask '{"do":"state"}'; ask '{"do":"use","code":"XXXXXXXX"}'; done          # a code that does not exist: the store itself has to say so
+          echo "direct: $(curl -s -m 20 https://single-dummy-pro.singledummy.workers.dev/)"; docker ps -a --format '{{.Status}}'; docker rm -f a > /dev/null
