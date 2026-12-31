@@ -3,7 +3,7 @@
 name: iOS trial
 on: {push: {branches: [claude/project-thread-rkp25j], paths: [.github/workflows/ios-trial.yml]}}
 permissions: {contents: read, actions: read}
-env: {SOURCE: robertsben333-cmyk/bridge-robot-data, APP: b8dce5109df8a69826d40503636616572a07740e, IOS: f934648c7845568bbb5edd5d1a6403e5e196093c, PYTHONUTF8: '1'}
+env: {SOURCE: robertsben333-cmyk/bridge-robot-data, APP: b8dce5109df8a69826d40503636616572a07740e, IOS: daeca7cc7873fd571103e43281b61020b81d6eef, PYTHONUTF8: '1'}
 defaults: {run: {shell: bash}}
 jobs:
   gather:
@@ -21,7 +21,11 @@ jobs:
       - name: Fetch
         env: {SOURCE_TOKEN: '${{ secrets.SOURCE_TOKEN }}'}
         run: bash "$RUNNER_TEMP/step.sh" fetch
-      - run: bash "$RUNNER_TEMP/step.sh" gather
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.14'}
+      - name: Gather
+        env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
+        run: bash "$RUNNER_TEMP/step.sh" gather
       - name: Lock
         env: {KLUIS_SIGN: '${{ secrets.KLUIS_SIGN }}'}
         run: bash "$RUNNER_TEMP/step.sh" lock
@@ -50,13 +54,16 @@ jobs:
       - run: bash "$RUNNER_TEMP/step.sh" native
       - run: bash "$RUNNER_TEMP/step.sh" app
       - run: bash "$RUNNER_TEMP/step.sh" size
+      - name: Ready for signing
+        if: matrix.sdk == 'iphoneos'
+        run: bash "$RUNNER_TEMP/step.sh" ready
       - name: First look, part by part
         id: probe
         if: matrix.sdk == 'iphonesimulator'
         run: bash "$RUNNER_TEMP/step.sh" probe
       - name: Screens
         if: matrix.sdk == 'iphonesimulator' && steps.probe.outcome == 'success'
-        timeout-minutes: 15
+        timeout-minutes: 12
         run: bash "$RUNNER_TEMP/step.sh" screens
       - name: Questions
         if: matrix.sdk == 'iphonesimulator' && !cancelled() && steps.probe.outcome == 'success'
