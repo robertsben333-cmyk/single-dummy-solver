@@ -5,7 +5,7 @@
 name: Build Android
 on:
   push:
-    branches: [claude/project-thread-03k4r9, claude/project-thread-9e1o7y, claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fjhu2v, claude/project-thread-zf4k23]
+    branches: [claude/project-thread-fgbhuu, claude/project-thread-03k4r9, claude/project-thread-9e1o7y, claude/project-thread-hooqgy, claude/project-thread-aa9gib, claude/project-thread-fjhu2v, claude/project-thread-zf4k23]
     paths: [android.env]
 permissions: {contents: write, actions: read}          # for the draft release; and to see the checks of the same commit, and Python as an earlier branch made it
 concurrency: {group: "single-dummy-pro-android-${{ github.ref_name }}${{ contains(github.event.head_commit.message, 'only times') && '-times' || contains(github.event.head_commit.message, 'Trial') && '-trial' || '' }}"}
@@ -49,7 +49,7 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}', NAME: "termux-${{ matrix.abi }}-${{ hashFiles('combi/android/build/termux.sh') }}"}
         run: |          # only what a push in this repository itself made, never a fork
           I="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=20" --jq "[.artifacts[]|select((.expired|not) and .workflow_run.head_repository_id==$GITHUB_REPOSITORY_ID)][0].id // empty")"
-          [ -z "$I" ] || { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$I/zip" > other.zip && unzip -q other.zip && rm other.zip && echo "found=1" >> "$GITHUB_OUTPUT"; }
+          [ -z "$I" ] || { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$I/zip" > other.zip && unzip -q other.zip && rm other.zip && echo "found=1" >> "$GITHUB_OUTPUT"; } || rm -f other.zip usr.tar.zst          # did not work: made here as before
           ls -l usr.tar.zst || echo "not there yet: made here"
       - name: Python from the cache
         run: bash "$RUNNER_TEMP/step.sh" unbase

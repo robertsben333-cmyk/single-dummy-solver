@@ -1,4 +1,4 @@
-# Checks the source of Single Dummy Pro by using it: the program runs on eleven machines at once, and each clicks through its own parts. Starts only when one of the makers changes check.env on a branch below.
+# Checks the source of Single Dummy Pro by using it: the program runs on twelve machines at once, and each clicks through its own parts. Starts only when one of the makers changes check.env on a branch below.
 # build.yml and android.yml, started by the same push, publish nothing before this is fine (wacht.sh). The source is not public: it is fetched with a key that may only read. What the steps print
 # goes to a file, never to this log, and that file is shown here encrypted, readable for the makers only. Nothing is kept: no caches, no files.
 name: Check Single Dummy Pro
@@ -16,16 +16,17 @@ jobs:
       matrix:          # every part of tools/check.sh stands here once (version.sh looks); keep the machines about equally long, the times are in the log
         include:
           - {n: 1, parts: proef}
-          - {n: 2, parts: voorbereiden}
-          - {n: 3, parts: heelspel vast}
-          - {n: 4, parts: testbod situatie queue raadsys}
-          - {n: 5, parts: bewaren biedkern naspel archief}
-          - {n: 6, parts: spel kans kleur schift}
-          - {n: 7, parts: prepveld prepproef werkt systeem boek}
-          - {n: 8, parts: delen beslis slemoef gok starts leren}
-          - {n: 9, parts: oefenen fouten borden passend eisvraag kleuren}
-          - {n: 10, parts: telefoon doorvragen systeemleren beeld}
-          - {n: 11, parts: kaart stijl rondleiding uitleg speelkeus wacht}
+          - {n: 2, parts: prep1366 prepveld}
+          - {n: 3, parts: prep1920 prepproef leren}
+          - {n: 4, parts: prep390 systeem boek beeld}
+          - {n: 5, parts: prep1100 werkt schift}
+          - {n: 6, parts: heelspel vast}
+          - {n: 7, parts: testbod situatie queue raadsys}
+          - {n: 8, parts: bewaren biedkern naspel archief kleuren}
+          - {n: 9, parts: spel kans kleur kaart stijl}
+          - {n: 10, parts: delen beslis slemoef gok starts speelkeus}
+          - {n: 11, parts: oefenen fouten borden passend eisvraag rondleiding}
+          - {n: 12, parts: telefoon doorvragen systeemleren uitleg wacht}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 60
