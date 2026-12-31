@@ -4,7 +4,7 @@
 name: Check Single Dummy Pro
 on:
   push:
-    branches: [claude/project-thread-fgbhuu, claude/project-thread-03k4r9]
+    branches: [claude/project-thread-7v2q77, claude/project-thread-fgbhuu, claude/project-thread-03k4r9]
     paths: [check.env]
 permissions: {contents: read}
 env: {SOURCE: robertsben333-cmyk/bridge-robot-data, PYTHONUTF8: '1'}
