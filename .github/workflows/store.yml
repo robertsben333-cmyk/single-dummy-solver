@@ -3,7 +3,7 @@
 name: Store
 on:
   push:
-    branches: [claude/project-thread-9xs3zn, claude/project-thread-vx5at6]
+    branches: [claude/project-thread-9xs3zn, claude/project-thread-vx5at6, claude/project-thread-9h2vcy]
     paths: [store.env]
 permissions: {contents: read}
 concurrency: {group: store}
