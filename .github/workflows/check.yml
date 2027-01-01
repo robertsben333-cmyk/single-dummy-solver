@@ -26,7 +26,7 @@ jobs:
           - {n: 9, parts: spel kans kleur kaart stijl}
           - {n: 10, parts: delen beslis slemoef gok starts speelkeus}
           - {n: 11, parts: oefenen fouten borden passend eisvraag rondleiding}
-          - {n: 12, parts: telefoon doorvragen systeemleren uitleg wacht}
+          - {n: 12, parts: telefoon tablet doorvragen systeemleren uitleg wacht}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 60
