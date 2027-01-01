@@ -1,0 +1,39 @@
+# Asks an emulated phone whether an app may use mobile internet: normally, on wifi, and when Android keeps that app off. A tiny app of its own, nothing else.
+name: Network setting
+on:
+  push:
+    branches: [claude/project-thread-9xs3zn]
+    paths: [.github/workflows/netproef.yml]
+permissions: {contents: read}
+jobs:
+  net:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Small app
+        run: |
+          mkdir -p p/src/t/net; cd p
+          cat > AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="t.net"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><application android:label="t"><activity android:name=".A" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          X
+          cat > src/t/net/A.java <<'X'
+          package t.net; import android.app.Activity; import android.content.*; import android.net.*; import android.os.Bundle; import android.provider.Settings;
+          public class A extends Activity {
+            protected void onCreate(Bundle b) { super.onCreate(b); new Thread(() -> { try { Thread.sleep(3000); } catch (InterruptedException e) { }
+              ConnectivityManager m = getSystemService(ConnectivityManager.class); boolean cell = false, other = false;
+              for (Network n : m.getAllNetworks()) { NetworkCapabilities k = m.getNetworkCapabilities(n); if (k == null || !k.hasCapability(12) || !k.hasCapability(16)) continue; if (k.hasTransport(0)) cell = true; else other = true; }
+              NetworkInfo i = m.getActiveNetworkInfo(); String r = !cell || other ? "none" : m.getActiveNetwork() == null || i != null && i.getDetailedState() == NetworkInfo.DetailedState.BLOCKED ? "sure" : "maybe", d; try { d = java.net.InetAddress.getByName("github.com") != null ? "dns ok" : ""; } catch (Exception e) { d = "dns fails"; }
+              android.util.Log.i("nettest", r + " cell=" + cell + " other=" + other + " active=" + m.getActiveNetwork() + " " + d); if (getIntent().hasExtra("s")) startActivity(new Intent(Settings.ACTION_DATA_USAGE_SETTINGS)); }).start(); }
+          }
+          X
+          B=$(ls -d $ANDROID_HOME/build-tools/3[56]* | sort -V | tail -1); J=$(ls $ANDROID_HOME/platforms/android-3[56]*/android.jar | tail -1)
+          $B/aapt2 link -o u.apk -I $J --manifest AndroidManifest.xml; javac -nowarn --release 11 -cp $J -d c src/t/net/A.java; $B/d8 --lib $J --min-api 29 --output . $(find c -name '*.class'); zip -qj u.apk classes.dex; $B/zipalign 4 u.apk a.apk; keytool -genkeypair -keystore k -storepass 123456 -alias a -keyalg RSA -dname CN=t 2> /dev/null; $B/apksigner sign --ks k --ks-pass pass:123456 a.apk
+      - name: Phone
+        run: |
+          SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); I="system-images;android-34;google_apis;x86_64"; yes | $SM/sdkmanager --licenses > /dev/null 2>&1; $SM/sdkmanager emulator platform-tools "$I" > /dev/null 2>&1; export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$SM:$PATH; sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME; echo no | avdmanager create avd -f -n t -k "$I" -d pixel_7 > /dev/null; emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > e.txt 2>&1 &
+          timeout 300 adb wait-for-device; for i in $(seq 150); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 20; adb install p/a.apk
+          go() { adb logcat -c; adb shell am force-stop t.net; adb shell am start -n t.net/.A $2 > /dev/null; sleep 9; echo "$1: $(adb logcat -d -s nettest:I | grep nettest: | tail -1 | sed 's/.*nettest: //')"; }
+          go 'wifi and mobile'; adb shell svc wifi disable; adb shell svc data enable; sleep 15; go 'mobile only'
+          adb shell cmd connectivity set-chain3-enabled true; adb shell cmd connectivity set-package-networking-enabled false t.net; go 'mobile only, app kept off'
+          go 'settings' '--ez s true'; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'; adb emu kill > /dev/null
