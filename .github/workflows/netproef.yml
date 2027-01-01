@@ -30,10 +30,10 @@ jobs:
           $B/aapt2 link -o u.apk -I $J --manifest AndroidManifest.xml; javac -nowarn --release 11 -cp $J -d c src/t/net/A.java; $B/d8 --lib $J --min-api 29 --output . $(find c -name '*.class'); zip -qj u.apk classes.dex; $B/zipalign 4 u.apk a.apk; keytool -genkeypair -keystore k -storepass 123456 -alias a -keyalg RSA -dname CN=t 2> /dev/null; $B/apksigner sign --ks k --ks-pass pass:123456 a.apk
       - name: Phone
         run: |
-          SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); I="system-images;android-34;google_apis;x86_64"; yes | $SM/sdkmanager --licenses > /dev/null 2>&1; $SM/sdkmanager emulator platform-tools "$I" > /dev/null 2>&1; export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$SM:$PATH; sudo chmod 666 /dev/kvm
+          SM=$(ls -d $ANDROID_HOME/cmdline-tools/*/bin | sort -V | tail -1); I="system-images;android-35;google_apis;x86_64"; yes | $SM/sdkmanager --licenses > /dev/null 2>&1; $SM/sdkmanager emulator platform-tools "$I" > /dev/null 2>&1; export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$SM:$PATH; sudo chmod 666 /dev/kvm
           export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME; echo no | avdmanager create avd -f -n t -k "$I" -d pixel_7 > /dev/null; emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > e.txt 2>&1 &
           timeout 300 adb wait-for-device; for i in $(seq 150); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 20; adb install p/a.apk
-          go() { adb logcat -c; adb shell am force-stop t.net; adb shell am start -n t.net/.A $2 > /dev/null; sleep 9; echo "$1: $(adb logcat -d -s nettest:I | grep nettest: | tail -1 | sed 's/.*nettest: //')"; }
+          go() { adb logcat -c; adb shell am force-stop t.net; adb shell am start -n t.net/.A $2 > /dev/null; sleep 12; adb logcat -d -s AndroidRuntime:E | grep -m3 -E 'Exception|Error' || true; echo "$1: $(adb logcat -d -s nettest:I | grep "nettest *:" | tail -1 | sed "s/.*nettest *: //""; }
           go 'wifi and mobile'; adb shell svc wifi disable; adb shell svc data enable; sleep 15; go 'mobile only'
-          adb shell cmd connectivity set-chain3-enabled true; adb shell cmd connectivity set-package-networking-enabled false t.net; go 'mobile only, app kept off'
+          adb shell cmd connectivity set-chain3-enabled true || true; adb shell cmd connectivity set-package-networking-enabled false t.net || true; go 'mobile only, app kept off'
           go 'settings' '--ez s true'; adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'; adb emu kill > /dev/null
