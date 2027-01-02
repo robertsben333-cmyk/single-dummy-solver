@@ -17,6 +17,5 @@ echo "== the app as installed"; up; offer
 echo "== install, as the button does"; for i in $(seq 90); do curl -s $B/api/robots | grep -q '"ready": *true' && break; sleep 2; done; S=$SECONDS; curl -s -X POST -H 'content-type: application/json' -d '{}' $B/api/update/install; echo " after $((SECONDS - S)) s"
 for i in $(seq 300); do w=$(curl -s -m 5 $B/api/update/who | grep -o '"stage":"[^"]*"'); [ "$w" = "${o:-}" ] || echo "$((SECONDS - S)) s: $w"; o=$w; case "$w" in *ready*) curl -s -X POST $B/api/update/go > /dev/null;; *back*) curl -s $B/api/update/who; break;; *'""'*) break;; esac; sleep 1; done
 echo "running now: $(ver)"; sleep 30; echo "tries after half a minute: $(cat $R/data/update/tries 2>/dev/null || echo none)"; offer
-echo "== closed and opened again"; down; up; down; up
-echo "== three helpers, as after playing boards"; for i in 1 2 3; do timeout 60 $E $R/libsdp.so --nakijk=1 --parent=$P > /dev/null 2>&1; echo "helper $i, tries: $(cat $R/data/update/tries 2>/dev/null || echo none)"; done
+echo "== helpers, started as the app starts them"; for i in 1 2 3; do $E $R/libsdp.so --nakijk=1 --parent=$P > $R/h.txt 2>&1 & H=$!; for k in $(seq 40); do kill -0 $H 2>/dev/null || break; sleep .5; done; echo "helper $i gone after $k halves: tries $(cat $R/data/update/tries 2>/dev/null || echo none); $(tail -c 300 $R/h.txt | tr '\n' '|')"; done
 down; up; offer; down; up; down
