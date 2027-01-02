@@ -23,9 +23,9 @@ jobs:
           - {n: 6, parts: heelspel vast}
           - {n: 7, parts: testbod situatie queue raadsys}
           - {n: 8, parts: bewaren biedkern naspel archief kleuren}
-          - {n: 9, parts: spel kans kleur kaart stijl}
+          - {n: 9, parts: spel kans kleur kaart stijl vierkleur}
           - {n: 10, parts: delen beslis slemoef gok starts speelkeus}
-          - {n: 11, parts: oefenen fouten borden passend eisvraag rondleiding wegwijs}
+          - {n: 11, parts: oefenen fouten borden passend eisvraag rondleiding wegwijs namen}
           - {n: 12, parts: telefoon tablet doorvragen systeemleren uitleg wacht}
     env: {PARTS: '${{ matrix.parts }}'}
     runs-on: ubuntu-latest
