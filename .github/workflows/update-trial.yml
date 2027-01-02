@@ -1,0 +1,11 @@
+# Trial: the published Android app takes the published update by itself, on Android's own C library (arm64). Builds and publishes nothing.
+name: Update trial
+on: {push: {branches: [claude/project-thread-oe2g97], paths: [update-trial.sh]}}
+permissions: {contents: read}
+jobs:
+  trial:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash update-trial.sh 0.3.36
